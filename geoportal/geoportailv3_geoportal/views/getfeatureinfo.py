@@ -144,21 +144,6 @@ class Getfeatureinfo(object):
 
         return geometry
 
-        if ('xmin' in geometry and 'ymin' in geometry and
-                'xmax' in geometry and 'ymax' in geometry):
-            return {
-                'type': 'Polygon',
-                'coordinates': [[
-                    [geometry['xmin'], geometry['ymin']],
-                    [geometry['xmax'], geometry['ymin']],
-                    [geometry['xmax'], geometry['ymax']],
-                    [geometry['xmin'], geometry['ymax']],
-                    [geometry['xmin'], geometry['ymin']]
-                ]]
-            }
-
-        return geometry
-
     @view_config(route_name='download_resource')
     def download_resource(self):
         fid = self.request.params.get('fid', None)
