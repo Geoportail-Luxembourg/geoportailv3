@@ -84,10 +84,65 @@ class Getfeatureinfo(object):
             rings = geometry['rings']
             if len(rings) == 0:
                 return {'type': 'GeometryCollection', 'geometries': []}
+            if len(rings) == 1:
+                return {
+                    'type': 'Polygon',
+                    'coordinates': rings
+                }
+            rings = geometry['rings']
+            if not rings:
+                return {'type': 'GeometryCollection', 'geometries': []}
+
+            polygons = []
+            ring_shapes = [shape({'type': 'Polygon', 'coordinates': [ring]})
+                        for ring in rings]
+
+            # Un anneau externe n'est contenu dans aucun autre anneau.
+            shell_indices = []
+            for i, ring_shape in enumerate(ring_shapes):
+                is_shell = True
+                for j, other_shape in enumerate(ring_shapes):
+                    if i != j and other_shape.contains(ring_shape.representative_point()):
+                        is_shell = False
+                        break
+                if is_shell:
+                    shell_indices.append(i)
+
+            for i in shell_indices:
+                polygon_coordinates = [rings[i]]
+                shell_shape = ring_shapes[i]
+
+                for j, ring_shape in enumerate(ring_shapes):
+                    if j != i and shell_shape.contains(ring_shape.representative_point()):
+                        polygon_coordinates.append(rings[j])
+
+                polygons.append(polygon_coordinates)
+
+            if len(polygons) == 1:
+                return {
+                    'type': 'Polygon',
+                    'coordinates': polygons[0]
+                }
+
+            return {
+                'type': 'MultiPolygon',
+                'coordinates': polygons
+            }
+
+        if ('xmin' in geometry and 'ymin' in geometry and
+                'xmax' in geometry and 'ymax' in geometry):
             return {
                 'type': 'Polygon',
-                'coordinates': rings
+                'coordinates': [[
+                    [geometry['xmin'], geometry['ymin']],
+                    [geometry['xmax'], geometry['ymin']],
+                    [geometry['xmax'], geometry['ymax']],
+                    [geometry['xmin'], geometry['ymax']],
+                    [geometry['xmin'], geometry['ymin']]
+                ]]
             }
+
+        return geometry
 
         if ('xmin' in geometry and 'ymin' in geometry and
                 'xmax' in geometry and 'ymax' in geometry):
