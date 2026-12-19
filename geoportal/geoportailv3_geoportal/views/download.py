@@ -178,7 +178,7 @@ class Download(object):
             req = urllib.request.Request(url, headers=hdr)
             response = urllib.request.urlopen(req)
             cur_dossier = json.loads(response.read())
-            if not self._is_download_authorized(
+            if format.lower() != 'dwg' and not self._is_download_authorized(
                 cur_dossier['commune_cadastrale']['directive_id'],
                 self.request.user, self.request.referer):
                 return HTTPUnauthorized()
