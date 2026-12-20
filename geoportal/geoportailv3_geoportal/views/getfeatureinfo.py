@@ -1480,7 +1480,8 @@ class Getfeatureinfo(object):
                                 cur_measurement['document_id'] = document['id']
                                 cur_measurement['target_audience'] = 'public'
                                 cur_measurement['available_formats'] = document['available_formats'] if 'available_formats' in document and document['available_formats'] is not None else []
-                                if self.request.user is None:
+                                cur_document_type = document['document_type']['name']
+                                if self.request.user is None and cur_document_type not in ["DWG"]:
                                     cur_measurement['is_downloadable'] = False
                                 else:
                                     if cur_measurement['dossier_id'] not in dossiers:
@@ -1497,11 +1498,15 @@ class Getfeatureinfo(object):
                                             authorized_download[cur_dossier['commune_cadastrale']['directive_id']] = \
                                             Download(self.request)._is_download_authorized(
                                             cur_dossier['commune_cadastrale']['directive_id'],
-                                            self.request.user, self.request.referer)
+                                            self.request.user, self.request.referer, cur_document_type)
                                     else:
                                         cur_measurement['is_downloadable'] = authorized_download[cur_dossier['commune_cadastrale']['directive_id']]
                                 if cur_measurement['is_downloadable']:
-                                    if self.request.user.settings_role.id == 1:
+                                    # If public user and document is DWG, then ok to download
+                                    if self.request.user is None and document['document_type']['name'] in ('DWG'):
+                                        cur_measurement['target_audience'] = 'public'
+                                        attributes['measurements'].append(cur_measurement)
+                                    elif self.request.user.settings_role.id == 1:
                                         if document['document_type']['directive_code_archivage'] is not None and \
                                            document['document_type']['directive_code_archivage'] in ('DAI'):
                                             cur_measurement['target_audience'] = 'ACT'

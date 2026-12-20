@@ -154,7 +154,9 @@ class PF():
                 }
         return None
 
-    def _is_download_authorized(self, town_name, user, referer):
+    def _is_download_authorized(self, town_name, user, referer, format=None):
+        if format is not None and format.lower() == 'dwg':
+            return True
         town_info = self._get_town_by_name(town_name)
 
         if (town_info is None or user is None or user.username is None):

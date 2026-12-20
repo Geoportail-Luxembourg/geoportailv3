@@ -137,7 +137,9 @@ class Download(object):
 
         return Response(f.read(), headers=headers)
 
-    def _is_download_authorized(self, town_code, user, referer):
+    def _is_download_authorized(self, town_code, user, referer, format=None):
+        if format is not None and format.lower() == 'dwg':
+            return True
         if (town_code is None or user is None or user.username is None):
             return False
 
@@ -159,7 +161,9 @@ class Download(object):
 
     @view_config(route_name='download_measurement')
     def download_measurement(self):
-        if self.request.user is None:
+        format = self.request.params.get("format", "pdf")
+
+        if format.lower() != 'dwg' and self.request.user is None:
             return HTTPUnauthorized()
         document_id = self.request.params.get("document_id", None)
         townname = self.request.params.get("dirName", None)
@@ -168,7 +172,6 @@ class Download(object):
             base_url = os.environ["API-ARCHIMET-URL"]
             api_key = os.environ["API-ARCHIMET-KEY"]
             hdr = {'api-key': api_key}
-            format = self.request.params.get("format", "pdf")
             url = f"{base_url}/document/{document_id}/"
             req = urllib.request.Request(url, headers=hdr)
             response = urllib.request.urlopen(req)
@@ -180,7 +183,7 @@ class Download(object):
             cur_dossier = json.loads(response.read())
             if not self._is_download_authorized(
                 cur_dossier['commune_cadastrale']['directive_id'],
-                self.request.user, self.request.referer):
+                self.request.user, self.request.referer, format):
                 return HTTPUnauthorized()
 
             url = f"{base_url}/document/file/{document_id}/?document_format={format}"
@@ -197,7 +200,7 @@ class Download(object):
         pf = geoportailv3_geoportal.PF.PF()
 
         if not pf._is_download_authorized(
-                townname, self.request.user, self.request.referer):
+                townname, self.request.user, self.request.referer, format):
             return HTTPUnauthorized()
         cur_record = DBSession.query(LuxMeasurementDirectory).\
             filter(LuxMeasurementDirectory.name == townname).first()
